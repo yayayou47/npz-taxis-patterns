@@ -17,10 +17,22 @@ RES = os.path.join(os.path.dirname(__file__), "results")
 W = fs.WONG
 
 
+
+def _scaled_rc(f):
+    """rcParams with every font size multiplied by f (authors' request of
+    2026-11-14: +30 % in Figures 2 and 4)."""
+    keys = ("font.size", "axes.labelsize", "axes.titlesize", "xtick.labelsize",
+            "ytick.labelsize", "legend.fontsize")
+    return {k: plt.rcParams[k] * f for k in keys}
+
+
+FS24 = 1.3
+
 def fig_domain():
     """Box Omega = (0,L1) x (0,L2) x (0,L3) in oblique projection: axes,
     dimensions, boundary parts, and the overturning cell of Section 3.5."""
     L1, L2, L3 = 4.0, 3.0, 1.6
+    FS1 = 1.3   # label size factor of Fig. 1 (+30 %, authors' request of 2026-11-14)
     ang, sc = np.deg2rad(35), 0.55
 
     def P(x, y, z):
@@ -49,78 +61,79 @@ def fig_domain():
         p0 = P(cx + rx * np.cos(s0), 0, cz + rz * np.sin(s0)); p1 = P(cx + rx * np.cos(s1), 0, cz + rz * np.sin(s1))
         ax.add_patch(FancyArrowPatch(p0, p1, arrowstyle="-|>", mutation_scale=13, color=W["vermillion"]))
     ax.text(*(P(0, 0, 0) + [-0.3, -0.38]), "overturning cell $\\psi$ (plane $x_2=0$)",
-            color=W["vermillion"], ha="left", va="top", fontsize=10)
-    ax.text(*(P(cx + rx, 0, cz + rz) + [-0.1, 0.12]), "upwelling", color=W["vermillion"], fontsize=9,
+            color=W["vermillion"], ha="left", va="top", fontsize=10*FS1)
+    ax.text(*(P(cx + rx, 0, cz + rz) + [-0.1, 0.12]), "upwelling", color=W["vermillion"], fontsize=9*FS1,
             ha="center")
     # coordinate axes
-    o = P(-1.6, 0, -0.1)
+    o = P(-2.5, 0, -0.1)
     for d, lab, off in (((1, 0, 0), "$x_1$ (east)", (0.06, -0.08)),
                         ((0, 1, 0), "$x_2$ (north)", (0.04, 0.0)),
                         ((0, 0, 1), "$x_3$ (up)", (-0.3, 0.1))):
         q = o + (P(*d) - P(0, 0, 0)) * 0.75
         ax.add_patch(FancyArrowPatch(o, q, arrowstyle="-|>", mutation_scale=12, color="k", lw=1.2))
-        ax.text(q[0] + off[0], q[1] + off[1], lab, fontsize=10)
-    ax.text(o[0] - 0.12, o[1] - 0.12, "$\\mathcal{O}$", fontsize=11, ha="right")
+        ax.text(q[0] + off[0], q[1] + off[1], lab, fontsize=10*FS1)
+    ax.text(o[0] - 0.12, o[1] - 0.12, "$\\mathcal{O}$", fontsize=11*FS1, ha="right")
     # dimensions
-    ax.text(*(P(L1 / 2, 0, 0) + [0, -0.2]), "$L_1$", ha="center", fontsize=11)
-    ax.text(*(P(L1, L2 / 2, 0) + [0.12, -0.1]), "$L_2$", fontsize=11)
-    ax.text(*(P(0, 0, L3 / 2) + [-0.08, 0]), "$L_3$", fontsize=11, ha="right")
+    ax.text(*(P(L1 / 2, 0, 0) + [0, -0.2]), "$L_1$", ha="center", fontsize=11*FS1)
+    ax.text(*(P(L1, L2 / 2, 0) + [0.12, -0.1]), "$L_2$", fontsize=11*FS1)
+    ax.text(*(P(0, 0, L3 / 2) + [-0.08, 0]), "$L_3$", fontsize=11*FS1, ha="right")
     # boundary parts
-    ax.text(*P(L1 / 2, L2 * 0.65, L3), "$\\Gamma_s$: sea surface", ha="center", va="center", fontsize=10)
-    ax.text(*(P(0, 0, 0) + [-0.3, -0.68]), "$\\Gamma_b$: sea floor (bottom face)", ha="left",
-            va="top", fontsize=10, color="0.25")
-    ax.text(*(P(L1, L2, L3 * 0.5) + [0.1, 0]), "$\\Gamma_c$: coast", fontsize=10, color="#9a6200")
-    ax.text(*(P(0, L2 * 0.55, L3 * 0.75) + [-0.12, 0]), "$\\Gamma_o$: open\nocean", fontsize=10,
+    ax.text(*P(L1 / 2, L2 * 0.65, L3), "$\\Gamma_s$: sea surface", ha="center", va="center", fontsize=10*FS1)
+    ax.text(*(P(0, 0, 0) + [-0.3, -0.76]), "$\\Gamma_b$: sea floor (bottom face)", ha="left",
+            va="top", fontsize=10*FS1, color="0.25")
+    ax.text(*(P(L1, L2, L3 * 0.5) + [0.1, 0]), "$\\Gamma_c$: coast", fontsize=10*FS1, color="#9a6200")
+    ax.text(*(P(0, L2 * 0.55, L3 * 0.75) + [-0.75, 0.05]), "$\\Gamma_o$: open\nocean", fontsize=10*FS1,
             color=W["blue"], ha="right")
     ax.set_aspect("equal"); ax.axis("off")
-    ax.set_xlim(-2.6, L1 + sc * L2 + 1.5); ax.set_ylim(-1.0, L3 + sc * L2 * np.sin(ang) + 0.3)
+    ax.set_xlim(-3.4, L1 + sc * L2 + 1.5); ax.set_ylim(-1.0, L3 + sc * L2 * np.sin(ang) + 0.3)
     fs.save(fig, "fig1_domain.png")
 
 
 def fig_dispersion():
-    p, d = m.PARAMS, m.DELTA
-    c = m.equilibrium()
-    chi_c, k_c, tau_c = m.chi_threshold("prey")
-    k = np.linspace(0.005, 4.0, 4000)
-    fig, ax = plt.subplots(1, 2, figsize=(10.5, 3.9))
-    for chi, col, ls, lab in ((0.0, W["black"], "-", r"$\chi_z=0$"),
-                              (chi_c, W["blue"], "--", rf"$\chi_z=\chi_z^c\approx{chi_c:.2f}$"),
-                              (4.0, W["vermillion"], "-", r"$\chi_z=4$")):
-        gr = m.growth_rate(k, chiz=chi)
-        ax[0].plot(k, gr, color=col, ls=ls, label=lab)
-    gr4 = m.growth_rate(k, chiz=4.0)
-    ax[0].fill_between(k, 0, gr4, where=gr4 > 0, color=W["vermillion"], alpha=0.18,
-                       label="unstable band, $\\chi_z=4$")
-    # fastest mode: the same value as \KF in the text (results/patterns2d.json)
-    lin = json.load(open(os.path.join(RES, "patterns2d.json")))["linear"]
-    kf, lf = lin["k_fastest"], lin["lambda_fastest"]
-    ax[0].plot([kf], [lf], "o", color=W["vermillion"])
-    ax[0].annotate(rf"$k_f\approx{kf:.2f}$", (kf, lf), xytext=(8, -4),
-                   textcoords="offset points")
-    ax[0].axhline(0, color="k", lw=0.8)
-    ax[0].set_xlabel("wavenumber $k$"); ax[0].set_ylabel(r"$\max_j \mathrm{Re}\,\lambda_j(k)$")
-    ax[0].set_title("(a) dispersion relation at $c^\\star$")
-    ax[0].legend(loc="lower left", frameon=False)
-    # neutral curve a3 = 0 in the (k, chi_z) plane; chi_z < 0 (attraction) is stable
-    s = d * k ** 2
-    chi_neutral = d * m.Q_prey(s) / m.sigma(c[1])
-    ax[1].plot(k, chi_neutral, color=W["blue"], label="neutral curve $a_3(k^2)=0$")
-    ax[1].fill_between(k, chi_neutral, 8, color=W["vermillion"], alpha=0.18,
-                       label="stationary instability")
-    ax[1].plot([k_c], [chi_c], "o", color=W["blue"])
-    ax[1].annotate(rf"$(k_c,\chi_z^c)\approx({k_c:.2f},{chi_c:.2f})$", (k_c, chi_c),
-                   xytext=(10, -14), textcoords="offset points")
-    ax[1].axhspan(-2 * d, 2 * d, color=W["green"], alpha=0.35, lw=0)
-    ax[1].text(3.95, 2 * d + 0.15, r"(HS): $|\chi_z|<2\delta$", color=W["green"], ha="right")
-    ax[1].axhline(0, color="k", lw=0.6)
-    ax[1].text(0.1, -2.2, "attraction ($\\chi_z<0$): stable for all $k$", fontsize=10)
-    ax[1].text(0.1, 7.3, "avoidance ($\\chi_z>0$)", fontsize=10)
-    ax[1].set_ylim(-3, 8); ax[1].set_xlim(0, 4)
-    ax[1].set_xlabel("wavenumber $k$"); ax[1].set_ylabel(r"zooplankton sensitivity $\chi_z$")
-    ax[1].set_title("(b) instability region")
-    ax[1].legend(loc="upper right", frameon=False)
-    fig.tight_layout()
-    fs.save(fig, "fig2_dispersion.png")
+    with plt.rc_context(_scaled_rc(FS24)):
+        p, d = m.PARAMS, m.DELTA
+        c = m.equilibrium()
+        chi_c, k_c, tau_c = m.chi_threshold("prey")
+        k = np.linspace(0.005, 4.0, 4000)
+        fig, ax = plt.subplots(1, 2, figsize=(10.5, 3.9))
+        for chi, col, ls, lab in ((0.0, W["black"], "-", r"$\chi_z=0$"),
+                                  (chi_c, W["blue"], "--", rf"$\chi_z=\chi_z^c\approx{chi_c:.2f}$"),
+                                  (4.0, W["vermillion"], "-", r"$\chi_z=4$")):
+            gr = m.growth_rate(k, chiz=chi)
+            ax[0].plot(k, gr, color=col, ls=ls, label=lab)
+        gr4 = m.growth_rate(k, chiz=4.0)
+        ax[0].fill_between(k, 0, gr4, where=gr4 > 0, color=W["vermillion"], alpha=0.18,
+                           label="unstable band, $\\chi_z=4$")
+        # fastest mode: the same value as \KF in the text (results/patterns2d.json)
+        lin = json.load(open(os.path.join(RES, "patterns2d.json")))["linear"]
+        kf, lf = lin["k_fastest"], lin["lambda_fastest"]
+        ax[0].plot([kf], [lf], "o", color=W["vermillion"])
+        ax[0].annotate(rf"$k_f\approx{kf:.2f}$", (kf, lf), xytext=(8, -4),
+                       textcoords="offset points")
+        ax[0].axhline(0, color="k", lw=0.8)
+        ax[0].set_xlabel("wavenumber $k$"); ax[0].set_ylabel(r"$\max_j \mathrm{Re}\,\lambda_j(k)$")
+        ax[0].set_title("(a) dispersion relation at $c^\\star$")
+        ax[0].legend(loc="lower left", frameon=False)
+        # neutral curve a3 = 0 in the (k, chi_z) plane; chi_z < 0 (attraction) is stable
+        s = d * k ** 2
+        chi_neutral = d * m.Q_prey(s) / m.sigma(c[1])
+        ax[1].plot(k, chi_neutral, color=W["blue"], label="neutral curve $a_3=0$")
+        ax[1].fill_between(k, chi_neutral, 8, color=W["vermillion"], alpha=0.18,
+                           label="stationary instability")
+        ax[1].plot([k_c], [chi_c], "o", color=W["blue"])
+        ax[1].annotate(rf"$(k_c,\chi_z^c)\approx({k_c:.2f},{chi_c:.2f})$", (k_c, chi_c),
+                       xytext=(10, -14), textcoords="offset points")
+        ax[1].axhspan(-2 * d, 2 * d, color=W["green"], alpha=0.35, lw=0)
+        ax[1].text(3.95, 2 * d + 0.15, r"(HS): $|\chi_z|<2\delta$", color=W["green"], ha="right")
+        ax[1].axhline(0, color="k", lw=0.6)
+        ax[1].text(0.1, -2.2, "attraction: stable for all $k$", fontsize=10 * FS24)
+        ax[1].text(0.1, 7.3, "avoidance", fontsize=10 * FS24)
+        ax[1].set_ylim(-3, 8); ax[1].set_xlim(0, 4)
+        ax[1].set_xlabel("wavenumber $k$"); ax[1].set_ylabel(r"sensitivity $\chi_z$")
+        ax[1].set_title("(b) instability region")
+        ax[1].legend(loc="upper right", frameon=True, framealpha=0.92, edgecolor="none", handlelength=1.4, borderaxespad=0.3)
+        fig.tight_layout()
+        fs.save(fig, "fig2_dispersion.png")
 
 
 def fig_patterns():
@@ -145,41 +158,46 @@ def fig_patterns():
 
 
 def fig_peclet():
-    res = json.load(open(os.path.join(RES, "peclet.json")))
-    flds = np.load(os.path.join(RES, "peclet_fields.npz"))
-    tag = "fine" if res.get("fine") else "coarse"
-    rows = res[tag]
-    show = [rows[0], min(rows, key=lambda r: abs(r["A"] - 2.0)), rows[-1]]
-    fl = [flds[f"{tag}_A{r['A']}"] for r in show]
-    vmin = min(x.min() for x in fl); vmax = max(x.max() for x in fl)
-    fig = plt.figure(figsize=(12.5, 5.6))
-    for j, (r, x) in enumerate(zip(show, fl)):
-        a = fig.add_axes([0.06 + 0.29 * j, 0.58, 0.26, 0.36])
-        im = a.imshow(x.T, origin="lower", extent=[0, 20, 0, 8], cmap="viridis",
-                      vmin=vmin, vmax=vmax, aspect="equal", interpolation="nearest")
-        a.set_title(f"({'abc'[j]}) $c_3$, Pe $={r['Pe']:.0f}$")
-        a.set_xlabel("$x_1$ (cross-shore)"); a.set_ylabel("$x_3$")
-    cax = fig.add_axes([0.93, 0.58, 0.012, 0.36])
-    cb = fig.colorbar(im, cax=cax); cb.set_label("$c_3$")
-    a = fig.add_axes([0.08, 0.1, 0.78, 0.36])
-    a2 = a.twinx()
-    for key, mk, col, lab in (("coarse", "o", W["vermillion"], "$128\\times52$"),
-                              ("fine", "s", W["blue"], "$256\\times104$")):
-        rr = res.get(key) or []
-        if not rr:
-            continue
-        pe = [r["Pe"] for r in rr]
-        a.plot(pe, [r["amp"] for r in rr], mk + "-", color=col, label="amplitude, " + lab)
-        a2.plot(pe, [r["frac"] for r in rr], mk + ":", color=col, mfc="none",
-                label="band fraction, " + lab)
-    a.set_xscale("symlog", linthresh=5)
-    a.set_xlabel("P\u00e9clet number $\\mathrm{Pe}=U\\lambda_f/\\delta$ (linear below 5, logarithmic above)")
-    a.set_ylabel("amplitude std$(c_3)/c_3^\\star$"); a2.set_ylabel("Turing-band fraction")
-    a.set_ylim(0, 1); a2.set_ylim(0, 1)
-    a.set_title("(d) time-averaged pattern measures, $t\\in[200,250]$")
-    h1, l1 = a.get_legend_handles_labels(); h2, l2 = a2.get_legend_handles_labels()
-    a.legend(h1 + h2, l1 + l2, frameon=False, loc="lower left", ncol=2, fontsize=9)
-    fs.save(fig, "fig4_peclet.png")
+    with plt.rc_context(_scaled_rc(FS24)):
+        res = json.load(open(os.path.join(RES, "peclet.json")))
+        flds = np.load(os.path.join(RES, "peclet_fields.npz"))
+        tag = "fine" if res.get("fine") else "coarse"
+        rows = res[tag]
+        show = [rows[0], min(rows, key=lambda r: abs(r["A"] - 2.0)), rows[-1]]
+        fl = [flds[f"{tag}_A{r['A']}"] for r in show]
+        vmin = min(x.min() for x in fl); vmax = max(x.max() for x in fl)
+        fig = plt.figure(figsize=(12.5, 6.2))
+        for j, (r, x) in enumerate(zip(show, fl)):
+            a = fig.add_axes([0.07 + 0.29 * j, 0.58, 0.27, 0.36])
+            im = a.imshow(x.T, origin="lower", extent=[0, 20, 0, 8], cmap="viridis",
+                          vmin=vmin, vmax=vmax, aspect="equal", interpolation="nearest")
+            a.set_title(f"({'abc'[j]}) $c_3$, Pe $={r['Pe']:.0f}$")
+            a.set_xlabel("$x_1$ (cross-shore)")
+            if j == 0:
+                a.set_ylabel("$x_3$")
+            else:
+                a.tick_params(labelleft=False)
+        cax = fig.add_axes([0.95, 0.58, 0.012, 0.36])
+        cb = fig.colorbar(im, cax=cax); cb.set_label("$c_3$")
+        a = fig.add_axes([0.09, 0.1, 0.77, 0.34])
+        a2 = a.twinx()
+        for key, mk, col, lab in (("coarse", "o", W["vermillion"], "$128\\times52$"),
+                                  ("fine", "s", W["blue"], "$256\\times104$")):
+            rr = res.get(key) or []
+            if not rr:
+                continue
+            pe = [r["Pe"] for r in rr]
+            a.plot(pe, [r["amp"] for r in rr], mk + "-", color=col, label="amplitude, " + lab)
+            a2.plot(pe, [r["frac"] for r in rr], mk + ":", color=col, mfc="none",
+                    label="band fraction, " + lab)
+        a.set_xscale("symlog", linthresh=5)
+        a.set_xlabel("P\u00e9clet number $\\mathrm{Pe}=U\\lambda_f/\\delta$ (linear below 5, logarithmic above)")
+        a.set_ylabel("amplitude std$(c_3)/c_3^\\star$"); a2.set_ylabel("Turing-band fraction")
+        a.set_ylim(0, 1); a2.set_ylim(0, 1)
+        a.set_title("(d) time-averaged pattern measures, $t\\in[200,250]$")
+        h1, l1 = a.get_legend_handles_labels(); h2, l2 = a2.get_legend_handles_labels()
+        a.legend(h1 + h2, l1 + l2, frameon=False, loc="lower left", ncol=2, fontsize=9 * FS24)
+        fs.save(fig, "fig4_peclet.png")
 
 
 if __name__ == "__main__":
