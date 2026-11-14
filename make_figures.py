@@ -20,7 +20,7 @@ W = fs.WONG
 
 def _scaled_rc(f):
     """rcParams with every font size multiplied by f (authors' request of
-    2026-11-14: +30 % in Figures 2 and 4)."""
+    2026-11-14: +30 % in Figures 2, 3 and 4)."""
     keys = ("font.size", "axes.labelsize", "axes.titlesize", "xtick.labelsize",
             "ytick.labelsize", "legend.fontsize")
     return {k: plt.rcParams[k] * f for k in keys}
@@ -137,24 +137,25 @@ def fig_dispersion():
 
 
 def fig_patterns():
-    av = np.load(os.path.join(RES, "patterns2d_fields.npz"))["N256_dt0.01"]
-    at = np.load(os.path.join(RES, "attraction_fields.npz"))["N192"]
-    panels = [(av[2], 20, "(a) zooplankton $c_3$, avoidance", False),
-              (av[1], 20, "(b) phytoplankton $c_2$, avoidance", False),
-              (at[0], 60, "(c) nutrient $c_1$, attraction", False),
-              (at[1], 60, "(d) phytoplankton $c_2$, attraction", True)]
-    fig, axs = plt.subplots(2, 2, figsize=(9.6, 8.0))
-    for a, (fld, L, ttl, contour) in zip(axs.ravel(), panels):
-        im = a.imshow(fld.T, origin="lower", extent=[0, L, 0, L], cmap="viridis",
-                      interpolation="nearest")
-        if contour:
-            x = (np.arange(fld.shape[0]) + 0.5) * L / fld.shape[0]
-            a.contour(x, x, fld.T, levels=[0.0], colors="white", linewidths=1.2)
-        a.set_title(ttl); a.set_xlabel("$x_1$"); a.set_ylabel("$x_2$")
-        cb = fig.colorbar(im, ax=a, fraction=0.046, pad=0.03)
-        cb.set_label("non-dim. concentration")
-    fig.tight_layout()
-    fs.save(fig, "fig3_patterns.png")
+    with plt.rc_context(_scaled_rc(FS24)):
+        av = np.load(os.path.join(RES, "patterns2d_fields.npz"))["N256_dt0.01"]
+        at = np.load(os.path.join(RES, "attraction_fields.npz"))["N192"]
+        panels = [(av[2], 20, "(a) zooplankton $c_3$, avoidance", False),
+                  (av[1], 20, "(b) phytoplankton $c_2$, avoidance", False),
+                  (at[0], 60, "(c) nutrient $c_1$, attraction", False),
+                  (at[1], 60, "(d) phytoplankton $c_2$, attraction", True)]
+        fig, axs = plt.subplots(2, 2, figsize=(9.6, 8.0))
+        for a, (fld, L, ttl, contour) in zip(axs.ravel(), panels):
+            im = a.imshow(fld.T, origin="lower", extent=[0, L, 0, L], cmap="viridis",
+                          interpolation="nearest")
+            if contour:
+                x = (np.arange(fld.shape[0]) + 0.5) * L / fld.shape[0]
+                a.contour(x, x, fld.T, levels=[0.0], colors="white", linewidths=1.2)
+            a.set_title(ttl, pad=9); a.set_xlabel("$x_1$"); a.set_ylabel("$x_2$")
+            cb = fig.colorbar(im, ax=a, fraction=0.046, pad=0.03)
+            cb.set_label("non-dim. concentration")
+        fig.tight_layout()
+        fs.save(fig, "fig3_patterns.png")
 
 
 def fig_peclet():
