@@ -9,7 +9,8 @@ Scheme (Section 2.3 of the revised manuscript)
 - space: cell averages; diffusive and cross-diffusive fluxes on interior faces
   by centred differences, sigma at the face taken as the mean of the two cell
   values; all boundary fluxes set to zero (exact zero-flux condition);
-  advection by the first-order upwind flux with face-normal velocities
+  advection by the first-order upwind flux (or, with order=2, a MUSCL
+  reconstruction with the van Leer limiter) with face-normal velocities
   obtained from a streamfunction, hence discretely divergence-free and zero
   on boundary faces;
 - time: IMEX Euler. The diagonal self-diffusion delta_i Lap_h is implicit
@@ -82,7 +83,8 @@ class Streamfunction2D:
     Face velocities are differences of psi at grid corners, so the discrete
     divergence vanishes identically and u.n = 0 on the boundary (psi = 0 there)."""
 
-    def __init__(self, grid, A):
+    def __init__(self, grid, A, order=1):
+        self.order = int(order)
         Lx, Lz = grid.L
         xe = np.arange(grid.N[0] + 1) * grid.h[0]
         ze = np.arange(grid.N[1] + 1) * grid.h[1]
@@ -93,13 +95,38 @@ class Streamfunction2D:
         self.Umax = max(np.abs(self.ux).max(), np.abs(self.uz).max())
         self.grid = grid
 
+    @staticmethod
+    def _slopes(c, ax):
+        """van Leer limited slopes along axis ax, zero in the two boundary cells."""
+        dc = np.diff(c, axis=ax)
+        lo = [slice(None)] * 2; lo[ax] = slice(None, -1)
+        hi = [slice(None)] * 2; hi[ax] = slice(1, None)
+        a, b = dc[tuple(lo)], dc[tuple(hi)]
+        s = np.where(a * b > 0, 2 * a * b / np.where(a + b == 0, 1.0, a + b), 0.0)
+        pad = [(0, 0)] * 2; pad[ax] = (1, 1)
+        return np.pad(s, pad)
+
     def advect(self, c):
-        """-div_h(u c) with first-order upwind face values (= -u.grad c, div u = 0)."""
+        """-div_h(u c) (= -u.grad c, div u = 0) with upwind face values.
+
+        order = 1: first-order upwind (cell value of the upwind cell);
+        order = 2: MUSCL reconstruction with the van Leer limiter, the face
+        value being c_i + s_i/2 from the upwind cell i (TVD under CFL <= 1/2)."""
         g = self.grid
-        cx = np.pad(c, ((1, 1), (0, 0)), mode="edge")
-        fx = np.where(self.ux > 0, cx[:-1, :], cx[1:, :]) * self.ux
-        cz = np.pad(c, ((0, 0), (1, 1)), mode="edge")
-        fz = np.where(self.uz > 0, cz[:, :-1], cz[:, 1:]) * self.uz
+        if self.order == 1:
+            cx = np.pad(c, ((1, 1), (0, 0)), mode="edge")
+            fx = np.where(self.ux > 0, cx[:-1, :], cx[1:, :]) * self.ux
+            cz = np.pad(c, ((0, 0), (1, 1)), mode="edge")
+            fz = np.where(self.uz > 0, cz[:, :-1], cz[:, 1:]) * self.uz
+        else:
+            sx, sz = self._slopes(c, 0), self._slopes(c, 1)
+            # x-faces: left state from cell i-1 (+s/2), right state from cell i (-s/2)
+            left = np.pad(c + 0.5 * sx, ((1, 0), (0, 0)), mode="edge")
+            right = np.pad(c - 0.5 * sx, ((0, 1), (0, 0)), mode="edge")
+            fx = np.where(self.ux > 0, left, right) * self.ux
+            low = np.pad(c + 0.5 * sz, ((0, 0), (1, 0)), mode="edge")
+            up = np.pad(c - 0.5 * sz, ((0, 0), (0, 1)), mode="edge")
+            fz = np.where(self.uz > 0, low, up) * self.uz
         return -((fx[1:, :] - fx[:-1, :]) / g.h[0] + (fz[:, 1:] - fz[:, :-1]) / g.h[1])
 
 

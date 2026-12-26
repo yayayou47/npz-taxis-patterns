@@ -89,4 +89,27 @@ check("attractive prey-taxis stable for chi_z in [-100, 0] (b >= g r)",
       m.attraction_stable_prey() and
       max(m.growth_rate(kk, chiz=-c).max() for c in (0.1, 1, 10, 100)) < 0)
 
+# ---- second round: weighted coercivity and the sign rule for any delta_i ----
+a2w, a3w = sp.symbols("a2 a3", positive=True)
+chp, chz = sp.symbols("chp chz", real=True)
+Dg = sp.Matrix([[d1, 0, 0], [chp * sig1, d2, 0], [0, chz * sig2, d3]])
+ADs = (sp.diag(1, a2w, a3w) * Dg + (sp.diag(1, a2w, a3w) * Dg).T) / 2
+detw = a3w * (a2w * d1 * d2 * d3 - d1 * a3w * (chz * sig2) ** 2 / 4
+              - a2w ** 2 * d3 * (chp * sig1) ** 2 / 4)
+check("det of (A D)_s (Lemma 2.1(i))", sp.simplify(ADs.det() - detw) == 0)
+check("second minor of (A D)_s", sp.simplify(ADs[:2, :2].det()
+      - a2w * (d1 * d2 - a2w * (chp * sig1) ** 2 / 4)) == 0)
+import run_round2_checks as r2
+rng = np.random.default_rng(7)
+worst = np.inf
+for _ in range(20000):
+    dd = tuple(10 ** rng.uniform(-3, 1, 3))
+    cp_, cz_ = (10 ** rng.uniform(-3, 2, 2)) * rng.choice([-1, 1], 2) * (rng.random(2) > 0.1)
+    s1_, s2_ = rng.uniform(m.sigma(m.K_TRUNC), 1, 2)
+    worst = min(worst, r2.min_eig_weighted(cp_, cz_, dd, s1_, s2_) / r2.weights(cp_, cz_, dd)[2])
+check(f"lambda_min((A D)_s) >= delta_A on 20000 random cases (min ratio {worst:.3f})", worst >= 1 - 1e-9)
+a3sym = (-(Jc - k2 * D)).det()
+check("d a3 / d chi_z = k^2 sigma2 C32 for any delta_i (attraction raises a3)",
+      sp.simplify(sp.diff(a3sym, chiz) - k2 * sig2 * C32) == 0)
+
 sys.exit(0 if ok else 1)

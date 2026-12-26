@@ -72,16 +72,11 @@ vals.update(PosFirstNeg=f(pos["with_taxis"]["first_negative_time"], 2),
             PosMinNoTaxis=sci(pos["without_taxis"]["min_c2"], 0),
             PosSlope=sci(pos["initial_slope"]))
 
-ov = load("overlap.json")
-vals.update(RefRatio=f(ov["ref_ratio"], 1), TauScaling=f(ov["scaling"][-1]["tau_c_over_sqrt_g"], 2),
-            ScanN=f"{ov['n_samples']}", ScanFrac=f"{100 * ov['overlap_fraction']:.1f}",
-            ScanCthreeOv=f(ov["c3_median_overlap"], 3), ScanCthreeAll=f(ov["c3_median_all"], 2))
-
 _, b_, g_, r_ = m.jacobian_closed()
 chia, ka, taua = m.chi_threshold("nutrient_attr")
 s0 = m.PARAMS["mu3"] * (1 - r_)
 vals.update(Bval=f(b_), GRval=f(g_ * r_), KCp=f(kp_c), ChipA=f(chia), KCa=f(ka),
-            KZero=f(np.sqrt(s0 / m.DELTA), 2), AttrRatio=f(chia / (2 * m.DELTA), 1))
+            KZero=f(np.sqrt(s0 / m.DELTA), 2))
 
 try:
     at = load("attraction.json")
@@ -115,6 +110,45 @@ if "fine" in pe and isinstance(pe["fine"], list) and pe["fine"] and "frac" in pe
                 AmpZero=f(fi[0]["amp"], 2), AmpHigh=f(fi[-1]["amp"], 2), PeMax=f"{fi[-1]['Pe']:.0f}",
                 AmpMinFine=f(min(r["amp"] for r in fi), 2),
                 PeGridDiff=f(max(abs(x["amp"] - y["amp"]) for x, y in zip(co, fi)), 2))
+
+# ---- second round (results/round2.json, convergence.json, numdiff.json) ----
+r2 = load("round2.json")
+co_ = r2["coercivity"]
+vals.update(WeightAz=sci(co_["avoidance_chiz4"]["a3"], 2), DeltaAz=sci(co_["avoidance_chiz4"]["delta_A"], 1),
+            WeightAp=sci(co_["attraction_chip8"]["a2"], 2), DeltaAp=sci(co_["attraction_chip8"]["delta_A"], 1))
+un = r2["unequal"]; ru = {r["chiz"]: r for r in un["runs"]}
+vals.update(UneqLo=f(ru[0.0]["band"][0], 2), UneqHi=f(ru[0.0]["band"][1], 2),
+            UneqGrowth=f(ru[0.0]["max_growth"], 3), UneqGrowthAtt=f(ru[-1.0]["max_growth"], 3),
+            UneqKill=f(un["chiz_removes"], 1))
+neg = r2["peclet_negative"]["fine"]
+worst = min(neg, key=lambda r: r["min_final"])
+vals.update(PeNegMin=f(worst["min_final"], 2), PeNegShare=f"{100 * worst['neg_share_final']:.1f}",
+            PeNegPe=f"{worst['Pe']:.0f}", PeNegAll=f(min(r["min_all_times"] for r in neg), 1),
+            PeNegCount=str(sum(r["min_final"] < 0 for r in neg)), PeNegTotal=str(len(neg)))
+cv = load("convergence.json")
+vals.update(ConvNoFlow=f(cv["no_flow"]["orders"][-1], 1), ConvUpwind=f(cv["flow_upwind"]["orders"][-1], 1),
+            ConvMuscl=f(cv["flow_muscl"]["orders"][-1], 1))
+try:
+    nd = load("numdiff.json")
+    fi_ = {round(r["A"], 2): r for r in pe["fine"]}
+    co2 = {round(r["A"], 2): r for r in pe["coarse"]}
+    for key, tab in (("fine", fi_), ("coarse", co2)):
+        for r in nd[key]:
+            tg = {4.0: "A", 6.0: "B", 8.0: "C"}[r["A"]]
+            K = "F" if key == "fine" else "C"
+            vals[f"Mu{K}{tg}"] = f(r["amp"], 2)
+            vals[f"Up{K}{tg}"] = f(tab[round(r["A"], 2)]["amp"], 2)
+            vals[f"Pe{tg}"] = f"{r['Pe']:.0f}"
+            vals[f"Nd{K}{tg}"] = f(r["num_diff"], 2)
+            vals[f"MuNeg{K}{tg}"] = f(r["min_c3"], 2)
+            vals[f"MuFrac{K}{tg}"] = f(r["frac"], 2)
+    mg = max(abs(a["amp"] - b["amp"]) for a, b in zip(nd["coarse"], nd["fine"]))
+    ug = max(abs(co2[round(a["A"], 2)]["amp"] - a["amp"]) for a in nd["coarse"])
+    fr = [r["frac"] for r in nd["fine"]] + [r["frac"] for r in nd["coarse"]]
+    vals.update(MuGridDiff=f(mg, 2), UpBiasMax=f(ug, 2), MuFracLo=f(min(fr), 2), MuFracHi=f(max(fr), 2),
+                MuNegFine=f(min(r["min_c3"] for r in nd["fine"]), 2))
+except FileNotFoundError:
+    pass
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 with open(OUT, "w") as fh:
