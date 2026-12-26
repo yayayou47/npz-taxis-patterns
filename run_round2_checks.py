@@ -1,7 +1,7 @@
 """
 Checks added for the second-round referee report (CMA, SID 3737).
 
-1. Weighted coercivity (Lemma 2.1(i), comment 6.1): the weights a2, a3 and the
+1. Weighted coercivity (Lemma 2.2(i), comment 6.1): the weights a2, a3 and the
    constant delta_A for the parameters of the simulations; the bound
    xi^T (A D)_s xi >= delta_A |xi|^2 is checked by test_closed_forms.py.
 2. Unequal diffusivities (comment 6.3): reference kinetics with

@@ -96,7 +96,7 @@ Dg = sp.Matrix([[d1, 0, 0], [chp * sig1, d2, 0], [0, chz * sig2, d3]])
 ADs = (sp.diag(1, a2w, a3w) * Dg + (sp.diag(1, a2w, a3w) * Dg).T) / 2
 detw = a3w * (a2w * d1 * d2 * d3 - d1 * a3w * (chz * sig2) ** 2 / 4
               - a2w ** 2 * d3 * (chp * sig1) ** 2 / 4)
-check("det of (A D)_s (Lemma 2.1(i))", sp.simplify(ADs.det() - detw) == 0)
+check("det of (A D)_s (Lemma 2.2(i))", sp.simplify(ADs.det() - detw) == 0)
 check("second minor of (A D)_s", sp.simplify(ADs[:2, :2].det()
       - a2w * (d1 * d2 - a2w * (chp * sig1) ** 2 / 4)) == 0)
 import run_round2_checks as r2

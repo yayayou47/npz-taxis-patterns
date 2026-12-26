@@ -10,7 +10,7 @@ Every figure and every number of Sections 2.3 and 3.2–3.5 of the revised manus
 |---|---|---|
 | `npz_model.py` | parameters, equilibrium, closed-form Jacobian and Hurwitz coefficients, thresholds (Props. 3.8–3.9) | s |
 | `fv_solver.py` | finite-volume IMEX solver (DCT-implicit diffusion, conservative fluxes, streamfunction advection; first-order upwind or, with `order=2`, MUSCL/van Leer; the first-order branch is bit-identical to the previous version) | — |
-| `test_closed_forms.py` | SymPy check of every closed form + eigenvalue check of every threshold, weighted coercivity of Lemma 2.1(i), sign of ∂a₃/∂χ_z for any δ_i (exit 0/1) | ~1 min |
+| `test_closed_forms.py` | SymPy check of every closed form + eigenvalue check of every threshold, weighted coercivity of Lemma 2.2(i), sign of ∂a₃/∂χ_z for any δ_i (exit 0/1) | ~1 min |
 | `test_solver.py` | DCT solve, discrete mass balance, div u = 0, u·n = 0, equilibrium preserved (exit 0/1) | s |
 | `run_positivity.py` | 1D loss-of-positivity example → `results/positivity.json` | s |
 | `run_patterns2d.py` | linear validation + avoidance patterns, 3 grids, 2 time steps → `results/patterns2d.json` | ~20 min |
@@ -18,7 +18,7 @@ Every figure and every number of Sections 2.3 and 3.2–3.5 of the revised manus
 | `run_peclet.py` | overturning-cell sweep, 14 values × 2 grids → `results/peclet.json` | ~90 min |
 | `run_numdiff.py` | three largest flows with the MUSCL flux, 2 grids → `results/numdiff.json` | ~60 min |
 | `run_convergence.py` | grid convergence on a smooth solution, 4 nested grids, 3 cases → `results/convergence.json` | ~10 min |
-| `run_round2_checks.py` | weights and δ_A of Lemma 2.1, unequal-diffusivity example, negative c₃ with flow → `results/round2.json` | ~1 min |
+| `run_round2_checks.py` | weights and δ_A of Lemma 2.2, unequal-diffusivity example, negative c₃ with flow → `results/round2.json` | ~1 min |
 | `make_figures.py` | figures 1–4 (PNG, 400 dpi) in `figures/` | s |
 | `make_values.py` | `values.tex` | s |
 | `check_refs.py` | Crossref audit of every `\doi{}` of the manuscript | ~20 s |
